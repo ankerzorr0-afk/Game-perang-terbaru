@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ADMIN RUSH - Battle Royale</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: white;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        .font-game {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .btn-game {
+            transition: transform 0.1s, filter 0.1s;
+        }
+        .btn-game:active {
+            transform: scale(0.92);
+            filter: brightness(1.2);
+        }
+        .ctrl-btn {
+            background: rgba(15, 23, 42, 0.75);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .ctrl-btn:active {
+            background: rgba(56, 189, 248, 0.6);
+            border-color: #38bdf8;
+        }
+        .blue-tick {
+            color: #3b82f6;
+            filter: drop-shadow(0 0 4px rgba(59, 130, 246, 0.8));
+        }
+        /* Animasi Spin */
+        @keyframes spinGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(234, 179, 8, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(234, 179, 8, 0.9); }
+        }
+        .glow-gold {
+            animation: spinGlow 2s infinite;
+        }
+        /* Scrollbar halus untuk modal */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    </style>
+</head>
+<body class="w-screen h-screen relative">
+
+    <!-- ==================== 1. HALAMAN LOGIN GOOGLE ==================== -->
+    <div id="screen-login" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
+        <div class="w-full max-w-md bg-slate-800/80 backdrop-blur-md border border-slate-700 rounded-2xl p-6 shadow-2xl text-center">
+            <div class="mb-4">
+                <i class="fa-solid fa-jet-fighter-up text-5xl text-sky-400 mb-2"></i>
+                <h1 class="font-game text-4xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-amber-400">
+                    ADMIN RUSH
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">Battle Royale Survival Arena</p>
+            </div>
+
+            <!-- Langkah 1: Pilih Akun Google -->
+            <div id="login-step-1" class="space-y-4">
+                <p class="text-sm text-slate-300">Masuk dengan akun Google untuk bermain & mendapatkan ID pemain unik (0001+).</p>
+                <p class="text-xs text-slate-400">Login memakai akun Google asli. ID pemain dibuat otomatis dan tidak dapat dipilih.</p>
+                <button onclick="handleGoogleLogin()" class="btn-game w-full bg-white text-slate-900 font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-3 shadow-lg hover:bg-slate-100">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    Lanjutkan dengan Google
+                </button>
+            </div>
+
+            <!-- Langkah 2: Buat Nama Akun -->
+            <div id="login-step-2" class="hidden space-y-4">
+                <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 text-sm">
+                    <span class="text-slate-400">Akun Google:</span>
+                    <div id="display-google-email" class="font-semibold text-sky-400"></div>
+                </div>
+                <div class="text-left">
+                    <label class="text-xs text-slate-400 font-semibold uppercase block mb-1">Buat Nama Karakter:</label>
+                    <input type="text" id="input-player-name" maxlength="16" placeholder="Contoh: ProPlayer99" class="w-full bg-slate-900 border border-slate-600 rounded-xl p-3 text-white focus:outline-none focus:border-sky-400">
+                </div>
+                <button onclick="finalizeAccount()" class="btn-game w-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg">
+                    Mulai Bermain
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 2. HALAMAN LOBBY ==================== -->
+    <div id="screen-lobby" class="hidden absolute inset-0 z-40 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 flex flex-col">
+        <!-- Header Profil -->
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4 bg-slate-900/90 border-b border-slate-700">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center border-2 border-sky-300 shadow-lg relative">
+                    <i class="fa-solid fa-user-astronaut text-2xl"></i>
+                    <span id="lobby-admin-badge" class="hidden absolute -top-2 -right-2 bg-amber-500 text-slate-900 text-[9px] font-bold px-1.5 py-0.5 rounded-full">ADMIN</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <span id="lobby-player-name" class="font-bold text-lg">Player</span>
+                        <i id="lobby-blue-tick" class="hidden fa-solid fa-circle-check blue-tick text-base" title="Verified Admin ID 0001-0002"></i>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="bg-slate-700 px-2 py-0.5 rounded font-mono text-sky-300">ID: <b id="lobby-player-id">0001</b></span>
+                        <span class="text-amber-400 font-semibold"><i class="fa-solid fa-coins"></i> <span id="lobby-tokens">10</span> Token</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('modal-spin')" class="btn-game bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold px-3 py-2 rounded-xl text-sm flex items-center gap-1.5 glow-gold">
+                    <i class="fa-solid fa-dharmachakra"></i> Spin
+                </button>
+                <button onclick="openModal('modal-shop')" class="btn-game bg-purple-600 hover:bg-purple-500 text-white font-bold px-3 py-2 rounded-xl text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-shirt"></i> Toko Baju
+                </button>
+            </div>
+        </div>
+
+        <!-- Konten Utama Lobby -->
+        <div class="flex-1 flex flex-col items-center justify-center p-4 relative overflow-y-auto">
+            <!-- Karakter Preview -->
+            <div class="relative mb-6 flex flex-col items-center">
+                <div id="lobby-char-crown" class="hidden text-amber-400 font-game font-bold text-sm tracking-widest mb-1 animate-bounce">ADMIN</div>
+                <div id="lobby-char-preview" class="w-28 h-28 rounded-full border-4 border-sky-400 bg-slate-700 flex flex-col items-center justify-center shadow-2xl relative transition-all duration-300">
+                    <i class="fa-solid fa-person-rifle text-5xl text-white"></i>
+                    <span id="lobby-shirt-label" class="absolute -bottom-3 bg-slate-900 border border-slate-600 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase">Baju: Standar</span>
+                </div>
+                <div class="mt-5 flex gap-3 text-xs text-slate-300 bg-slate-800/80 px-4 py-1.5 rounded-full border border-slate-700">
+                    <span><i class="fa-solid fa-parachute-box text-sky-400"></i> Parasut: <b id="lobby-chute-label">Standar</b></span>
+                    <span>•</span>
+                    <span><i class="fa-solid fa-heart text-red-400"></i> Darah: <b id="lobby-hp-label">200</b></span>
+                </div>
+            </div>
+
+
+            <!-- ONLINE: daftar teman dan server aktif -->
+            <div class="w-full max-w-sm grid grid-cols-2 gap-2 mb-3">
+                <section class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+                    <h3 class="font-bold text-sky-300 text-sm mb-2"><i class="fa-solid fa-users"></i> Teman</h3>
+                    <div class="flex gap-1">
+                        <input id="friend-id-input" maxlength="12" placeholder="ID teman" class="min-w-0 w-full bg-slate-800 rounded-lg px-2 py-2 text-xs">
+                        <button onclick="addFriendById()" class="bg-sky-600 rounded-lg px-2 text-xs font-bold">+</button>
+                    </div>
+                    <div id="friend-list" class="text-xs text-slate-300 mt-2 space-y-1">Login untuk melihat teman.</div>
+                </section>
+                <section class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+                    <h3 class="font-bold text-emerald-300 text-sm mb-2"><i class="fa-solid fa-server"></i> Server</h3>
+                    <div id="server-status" class="text-xs text-slate-300">Menghubungkan...</div>
+                    <div id="server-countdown" class="font-mono text-lg text-emerald-300 mt-1">--:--</div>
+                    <button onclick="refreshOnlineLobby()" class="text-xs bg-slate-700 rounded-lg px-2 py-1 mt-1">Perbarui</button>
+                </section>
+            </div>
+            <!-- Panel Tombol Bermain -->
+            <div class="w-full max-w-sm space-y-3">
+                <!-- Tombol Main Biasa -->
+                <button onclick="startGame('normal')" class="btn-game w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-game font-bold text-2xl py-4 rounded-2xl shadow-xl border-b-4 border-emerald-800 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-play"></i> MULAI PERANG
+                </button>
+
+                <!-- Tombol Khusus ADMIN RUSH (Hanya ID 0001 - 0002) -->
+                <button id="btn-admin-rush" onclick="openModal('modal-admin-rush')" class="hidden btn-game w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 text-slate-950 font-game font-bold text-xl py-3.5 rounded-2xl shadow-xl border-b-4 border-orange-700 flex items-center justify-center gap-2 glow-gold">
+                    <i class="fa-solid fa-bolt"></i> ADMIN RUSH
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 3. MODAL ADMIN RUSH (KHUSUS ID 0001 - 0002) ==================== -->
+    <div id="modal-admin-rush" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-amber-400 rounded-2xl w-full max-w-md p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-crown text-amber-400 text-xl"></i>
+                    <h2 class="font-game text-xl font-bold text-amber-400">ADMIN RUSH PANEL</h2>
+                </div>
+                <button onclick="closeModal('modal-admin-rush')" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Bagian Gabung Game dengan ID -->
+            <div class="space-y-3 mb-5">
+                <label class="text-xs font-bold text-slate-300 uppercase">Masuk ke Pemain dengan ID:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="admin-target-id" placeholder="Contoh: 0003" class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2.5 font-mono text-white focus:outline-none focus:border-amber-400">
+                    <button onclick="adminJoinById()" class="btn-game bg-amber-500 text-slate-950 font-bold px-4 rounded-xl flex items-center gap-1.5" title="Masuk ke ID">
+                        <i class="fa-solid fa-right-to-bracket"></i> Masuk
+                    </button>
+                </div>
+                <!-- Dibawahnya: Masuk Global & Masuk Cepat -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="startGame('admin_global')" class="btn-game bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-globe"></i> Masuk Global
+                    </button>
+                    <button onclick="startGame('admin_quick')" class="btn-game bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-bolt"></i> Masuk Cepat
+                    </button>
+                </div>
+                <p class="text-[11px] text-amber-200/80 bg-amber-500/10 p-2 rounded-lg border border-amber-500/30">
+                    <i class="fa-solid fa-circle-info"></i> Saat bergabung sebagai Admin, kamu menjadi <b>RAKSASA</b> bertuliskan <b>ADMIN</b> di atas kepala dan tidak terhitung dalam jumlah pemain hidup.
+                </p>
+            </div>
+
+
+            <div class="border-t border-slate-700 pt-4 mt-4 space-y-2">
+                <h3 class="text-xs font-bold text-slate-300 uppercase"><i class="fa-solid fa-eye text-cyan-300"></i> Pantau Pemain</h3>
+                <p class="text-[11px] text-slate-400">Masukkan ID pemain yang sedang bermain untuk menonton servernya.</p>
+                <div class="flex gap-2">
+                    <input id="watch-target-id" placeholder="ID pemain aktif" class="min-w-0 flex-1 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm">
+                    <button onclick="watchPlayerById()" class="bg-cyan-600 px-3 rounded-xl text-xs font-bold">Tonton</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="watchPlayerById()" class="bg-cyan-700 rounded-xl py-2 text-xs font-bold">Fokus / Tonton</button>
+                    <button onclick="markWatchedPlayer()" class="bg-fuchsia-700 rounded-xl py-2 text-xs font-bold">Tandai pemain</button>
+                    <button onclick="resizeWatchedPlayer(2)" class="bg-indigo-600 rounded-xl py-2 text-xs font-bold">Besarkan 2x</button>
+                    <button onclick="resizeWatchedPlayer(4)" class="bg-indigo-500 rounded-xl py-2 text-xs font-bold">Besarkan 4x</button>
+                    <button onclick="startGame('admin_global')" class="col-span-2 bg-amber-500 text-slate-950 rounded-xl py-2 text-xs font-bold">Muncul sebagai Raksasa ADMIN</button>
+                </div>
+                <p class="text-[10px] text-slate-400">Pantau hanya menonton dan menandai. Ukuran target dikirim sebagai perintah server.</p>
+                <p id="admin-watch-status" class="text-[11px] text-amber-200">Target harus sedang bermain dan berada di server aktif.</p>
+            </div>
+            <!-- Bagian Gift Admin -->
+            <div class="border-t border-slate-700 pt-4 space-y-3">
+                <h3 class="text-xs font-bold text-slate-300 uppercase"><i class="fa-solid fa-gift text-pink-400"></i> Gift Barang Spesial ke Pemain:</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="adminGift('hp')" class="btn-game bg-red-600/90 hover:bg-red-500 text-white text-xs font-bold py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-heart-pulse"></i> Gift +1000 Darah
+                    </button>
+                    <button onclick="adminGift('giant')" class="btn-game bg-indigo-600/90 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-up-right-and-down-left-from-center"></i> Buat Raksasa
+                    </button>
+                    <button onclick="adminGift('chute')" class="btn-game bg-sky-600/90 hover:bg-sky-500 text-white text-xs font-bold py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-parachute-box"></i> Parasut "admin"
+                    </button>
+                    <button onclick="adminGift('shirt')" class="btn-game bg-amber-600/90 hover:bg-amber-500 text-white text-xs font-bold py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-shirt"></i> Baju "admin"
+                    </button>
+                </div>
+                <div class="flex gap-2 items-center mt-2">
+                    <input type="number" id="admin-gift-tokens" min="1" placeholder="Jumlah Token Spin..." class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400">
+                    <button onclick="adminGift('tokens')" class="btn-game bg-yellow-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl">
+                        Gift Token
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 4. MODAL SPIN BAJU ==================== -->
+    <div id="modal-spin" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-amber-400/50 rounded-2xl w-full max-w-sm p-5 text-center shadow-2xl">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="font-game text-xl font-bold text-amber-400"><i class="fa-solid fa-dharmachakra"></i> SPIN BAJU</h2>
+                <button onclick="closeModal('modal-spin')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <p class="text-xs text-slate-300 mb-4">Token Anda: <b id="spin-token-count" class="text-amber-400 text-sm">10</b> (1 Token / Spin)</p>
+            
+            <div id="spin-result-box" class="h-32 bg-slate-900 rounded-2xl border-2 border-slate-700 flex flex-col items-center justify-center mb-4 transition-all">
+                <i class="fa-solid fa-gift text-4xl text-amber-400 mb-2"></i>
+                <span id="spin-result-text" class="text-sm font-bold text-slate-300">Tekan Putar Sekarang!</span>
+            </div>
+
+            <button onclick="doSpin()" class="btn-game w-full bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold py-3 rounded-xl shadow-lg">
+                PUTAR (1 Token)
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 5. MODAL TOKO BAJU ==================== -->
+    <div id="modal-shop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-purple-400/50 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-game text-xl font-bold text-purple-300"><i class="fa-solid fa-shirt"></i> TOKO BAJU</h2>
+                <button onclick="closeModal('modal-shop')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="space-y-2.5 max-h-64 overflow-y-auto pr-1" id="shop-items-container">
+                <!-- Diisi oleh JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 6. LAYAR PERMAINAN (CANVAS) ==================== -->
+    <div id="screen-game" class="hidden absolute inset-0 z-30 bg-slate-900">
+        <canvas id="gameCanvas"></canvas>
+        <div class="absolute top-20 left-1/2 -translate-x-1/2 z-10 bg-slate-950/70 border border-sky-400/40 rounded-full px-3 py-1 text-[10px] text-sky-200 pointer-events-none">KAMERA 360° • Geser layar untuk memutar pandangan</div>
+
+        <!-- HUD Atas -->
+        <div class="absolute top-3 left-3 right-3 flex justify-between items-start pointer-events-none">
+            <!-- Info Pemain -->
+            <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-700 rounded-xl p-2.5 min-w-[160px]">
+                <div class="flex items-center gap-1.5 text-sm font-bold">
+                    <span id="hud-name">Player</span>
+                    <i id="hud-blue-tick" class="hidden fa-solid fa-circle-check blue-tick text-xs"></i>
+                    <span id="hud-admin-tag" class="hidden bg-amber-500 text-slate-950 text-[9px] px-1 rounded">ADMIN</span>
+                </div>
+                <div class="text-[11px] text-slate-400 font-mono">ID: <span id="hud-id">0001</span></div>
+                <!-- Bar Darah -->
+                <div class="w-full h-3 bg-slate-700 rounded-full overflow-hidden mt-1.5 border border-slate-600">
+                    <div id="hud-hp-bar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%;"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-bold mt-0.5">
+                    <span class="text-red-400">HP: <span id="hud-hp-text">200</span>/<span id="hud-hp-max">200</span></span>
+                    <span class="text-sky-400"><i class="fa-solid fa-shield"></i> <span id="hud-shield-text">0</span></span>
+                </div>
+            </div>
+
+            <!-- Sisa Pemain & Tombol Keluar -->
+            <div class="flex flex-col items-end gap-2 pointer-events-auto">
+                <div class="flex gap-2">
+                    <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-700 rounded-xl px-3 py-1.5 text-center">
+                        <div class="text-[10px] text-slate-400 font-bold">HIDUP</div>
+                        <div id="hud-alive" class="font-game text-xl font-bold text-amber-400 leading-none">10</div>
+                    </div>
+                    <button onclick="exitToLobby()" class="bg-red-600/80 hover:bg-red-500 border border-red-400/50 rounded-xl px-3 py-1.5 text-xs font-bold">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+                <!-- Info Senjata -->
+                <div class="bg-slate-900/80 backdrop-blur-sm border border-slate-700 rounded-xl px-3 py-1 text-right">
+                    <div id="hud-weapon-name" class="text-xs font-bold text-sky-300">Tangan Kosong</div>
+                    <div class="text-[11px] font-mono text-slate-300">Peluru: <b id="hud-ammo">0</b></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Loncat dari Pesawat (Muncul saat fase pesawat) -->
+        <div id="plane-ui" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-40">
+            <button onclick="jumpFromPlane()" class="btn-game bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-game font-bold text-xl px-8 py-4 rounded-full shadow-2xl border-4 border-white/50 animate-bounce">
+                <i class="fa-solid fa-parachute-box"></i> LONCAT DARI PESAWAT!
+            </button>
+        </div>
+
+        <!-- Panel Kontrol Game (Jalan, Lari, Loncat, Jongkok, Ganti Senjata, Tembak, Pelindung) -->
+        <div id="controls-ui" class="hidden absolute inset-x-0 bottom-0 p-3 sm:p-5 flex justify-between items-end pointer-events-none">
+            <!-- Kiri: Arah / Jalan & Lari -->
+            <div class="flex flex-col gap-2 pointer-events-auto">
+                <div class="grid grid-cols-3 gap-1.5 w-36 h-36">
+                    <div></div>
+                    <button onmousedown="setMove('up',true)" onmouseup="setMove('up',false)" ontouchstart="setMove('up',true)" ontouchend="setMove('up',false)" class="ctrl-btn rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-up"></i></button>
+                    <div></div>
+                    <button onmousedown="setMove('left',true)" onmouseup="setMove('left',false)" ontouchstart="setMove('left',true)" ontouchend="setMove('left',false)" class="ctrl-btn rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button onclick="toggleRun()" id="btn-run" class="ctrl-btn rounded-xl flex flex-col items-center justify-center text-[9px] font-bold">
+                        <i class="fa-solid fa-person-running text-base"></i> LARI
+                    </button>
+                    <button onmousedown="setMove('right',true)" onmouseup="setMove('right',false)" ontouchstart="setMove('right',true)" ontouchend="setMove('right',false)" class="ctrl-btn rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-right"></i></button>
+                    <div></div>
+                    <button onmousedown="setMove('down',true)" onmouseup="setMove('down',false)" ontouchstart="setMove('down',true)" ontouchend="setMove('down',false)" class="ctrl-btn rounded-xl flex items-center justify-center text-lg"><i class="fa-solid fa-chevron-down"></i></button>
+                    <div></div>
+                </div>
+                <span class="text-[10px] text-center text-slate-400 font-semibold">JALAN (WASD / Panah)</span>
+            </div>
+
+            <!-- Kanan: Aksi (Tembak, Loncat, Jongkok, Ganti Senjata, Pelindung) -->
+            <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
+                <div class="flex gap-2">
+                    <button onclick="toggleShield()" id="btn-shield" class="ctrl-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-[9px] font-bold text-sky-300">
+                        <i class="fa-solid fa-shield-halved text-lg mb-0.5"></i> SHIELD
+                    </button>
+                    <button onclick="switchWeapon()" class="ctrl-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-[9px] font-bold text-amber-300">
+                        <i class="fa-solid fa-repeat text-lg mb-0.5"></i> GANTI
+                    </button>
+                </div>
+                <div class="flex items-end gap-2.5">
+                    <div class="flex flex-col gap-2">
+                        <button onclick="doJump()" class="ctrl-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-[9px] font-bold">
+                            <i class="fa-solid fa-arrow-up-from-ground-water text-lg mb-0.5"></i> LONCAT
+                        </button>
+                        <button onclick="toggleCrouch()" id="btn-crouch" class="ctrl-btn w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-[9px] font-bold">
+                            <i class="fa-solid fa-person-arrow-down-to-line text-lg mb-0.5"></i> JONGKOK
+                        </button>
+                    </div>
+                    <button onmousedown="startShoot()" onmouseup="stopShoot()" ontouchstart="startShoot()" ontouchend="stopShoot()" class="btn-game w-20 h-20 rounded-full bg-red-600/90 border-4 border-red-300/60 shadow-2xl flex flex-col items-center justify-center text-white font-bold">
+                        <i class="fa-solid fa-crosshairs text-2xl"></i>
+                        <span class="text-[10px]">TEMBAK</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 7. PESAN NOTIFIKASI / TOAST ==================== -->
+    <div id="toast-msg" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[100] bg-slate-900/95 border border-amber-400 text-amber-300 px-5 py-2.5 rounded-full shadow-2xl font-bold text-sm text-center pointer-events-none transition-all">
+        Pesan
+    </div>
+
+    <!-- ==================== 8. MODAL HASIL MENANG/KALAH ==================== -->
+    <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-amber-400 rounded-2xl p-6 text-center max-w-sm w-full shadow-2xl">
+            <i id="go-icon" class="fa-solid fa-trophy text-6xl text-amber-400 mb-3"></i>
+            <h2 id="go-title" class="font-game text-3xl font-bold text-amber-400 mb-1">BOOYAH!</h2>
+            <p id="go-desc" class="text-sm text-slate-300 mb-5">Kamu bertahan hingga akhir pertempuran.</p>
+            <button onclick="exitToLobby()" class="btn-game w-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold py-3 rounded-xl">
+                Kembali ke Lobby
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA & STATE PEMAIN ====================
+        let playerData = {
+            email: '',
+            name: 'Player',
+            id: '0001',
+            isAdmin: false, // True untuk 0001 & 0002
+            tokens: 10,
+            maxHp: 200,
+            shirt: 'Standar',
+            shirtColor: '#3b82f6',
+            chute: 'Standar',
+            ownedShirts: ['Standar']
+        };
+
+        window.playerData = playerData;
+
+        const shopCatalog = [
+            { name: 'Standar', color: '#3b82f6', price: 0 },
+            { name: 'Hutan Kamuflase', color: '#15803d', price: 3 },
+            { name: 'Ninja Hitam', color: '#1e293b', price: 5 },
+            { name: 'Api Merah', color: '#dc2626', price: 7 },
+            { name: 'Cyber Neon', color: '#9333ea', price: 10 }
+        ];
+
+        const spinPool = [
+            { label: 'Baju Cyber Neon', type: 'shirt', name: 'Cyber Neon', color: '#9333ea' },
+            { label: 'Baju Api Merah', type: 'shirt', name: 'Api Merah', color: '#dc2626' },
+            { label: '+2 Token Spin', type: 'token', amount: 2 },
+            { label: 'Baju Hutan Kamuflase', type: 'shirt', name: 'Hutan Kamuflase', color: '#15803d' },
+            { label: '+5 Token Spin', type: 'token', amount: 5 }
+        ];
+
+        // ==================== NOTIFIKASI TOAST ====================
+        let toastTimer;
+        function showToast(text, duration = 2500) {
+            const el = document.getElementById('toast-msg');
+            el.innerText = text;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if (id === 'modal-spin') document.getElementById('spin-token-count').innerText = playerData.tokens;
+            if (id === 'modal-shop') renderShop();
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== SISTEM LOGIN GOOGLE ====================
+        function handleGoogleLogin() {
+            if (window.startGoogleAuthentication) window.startGoogleAuthentication();
+            else showToast('Layanan Google belum siap. Periksa konfigurasi Firebase.');
+        }
+
+        function finalizeAccount() {
+            const nameInput = document.getElementById('input-player-name').value.trim();
+            if (!nameInput) {
+                showToast('Masukkan nama akun terlebih dahulu!');
+                return;
+            }
+            playerData.name = nameInput;
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('screen-lobby').classList.remove('hidden');
+            updateLobbyUI();
+            showToast(`Selamat datang ${playerData.name} (ID: ${playerData.id})!`);
+        }
+
+        function updateLobbyUI() {
+            document.getElementById('lobby-player-name').innerText = playerData.name;
+            document.getElementById('lobby-player-id').innerText = playerData.id;
+            document.getElementById('lobby-tokens').innerText = playerData.tokens;
+            document.getElementById('lobby-shirt-label').innerText = 'Baju: ' + playerData.shirt;
+            document.getElementById('lobby-chute-label').innerText = playerData.chute;
+            document.getElementById('lobby-hp-label').innerText = playerData.maxHp;
+            document.getElementById('lobby-char-preview').style.backgroundColor = playerData.shirtColor;
+
+            if (playerData.isAdmin) {
+                document.getElementById('lobby-blue-tick').classList.remove('hidden');
+                document.getElementById('lobby-admin-badge').classList.remove('hidden');
+                document.getElementById('lobby-char-crown').classList.remove('hidden');
+                document.getElementById('btn-admin-rush').classList.remove('hidden');
+            } else {
+                document.getElementById('lobby-blue-tick').classList.add('hidden');
+                document.getElementById('lobby-admin-badge').classList.add('hidden');
+                document.getElementById('lobby-char-crown').classList.add('hidden');
+                document.getElementById('btn-admin-rush').classList.add('hidden');
+            }
+        }
+
+        // ==================== SPIN & TOKO BAJU ====================
+        function doSpin() {
+            if (playerData.tokens < 1) {
+                showToast('Token tidak cukup!');
+                return;
+            }
+            playerData.tokens -= 1;
+            document.getElementById('spin-token-count').innerText = playerData.tokens;
+            document.getElementById('lobby-tokens').innerText = playerData.tokens;
+
+            const resultBox = document.getElementById('spin-result-box');
+            const resultText = document.getElementById('spin-result-text');
+            resultText.innerText = 'Memutar...';
+
+            setTimeout(() => {
+                const prize = spinPool[Math.floor(Math.random() * spinPool.length)];
+                resultText.innerText = 'Dapat: ' + prize.label + '!';
+                if (prize.type === 'token') {
+                    playerData.tokens += prize.amount;
+                } else if (prize.type === 'shirt') {
+                    if (!playerData.ownedShirts.includes(prize.name)) {
+                        playerData.ownedShirts.push(prize.name);
+                    }
+                    playerData.shirt = prize.name;
+                    playerData.shirtColor = prize.color;
+                }
+                updateLobbyUI();
+                document.getElementById('spin-token-count').innerText = playerData.tokens;
+                showToast('Selamat! Kamu mendapatkan ' + prize.label);
+            }, 600);
+        }
+
+        function renderShop() {
+            const container = document.getElementById('shop-items-container');
+            container.innerHTML = '';
+            shopCatalog.forEach(item => {
+                const owned = playerData.ownedShirts.includes(item.name);
+                const equipped = playerData.shirt === item.name;
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-900 p-3 rounded-xl border border-slate-700';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full border border-white/40" style="background:${item.color}"></div>
+                        <div>
+                            <div class="text-sm font-bold">${item.name}</div>
+                            <div class="text-[11px] text-amber-400">${owned ? 'Dimiliki' : item.price + ' Token'}</div>
+                        </div>
+                    </div>
+                    <button onclick="buyOrEquipShirt('${item.name}', '${item.color}', ${item.price})" class="btn-game px-3 py-1.5 rounded-lg text-xs font-bold ${equipped ? 'bg-emerald-600 text-white' : (owned ? 'bg-sky-600 text-white' : 'bg-amber-500 text-slate-950')}">
+                        ${equipped ? 'Dipakai' : (owned ? 'Pakai' : 'Beli')}
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function buyOrEquipShirt(name, color, price) {
+            if (!playerData.ownedShirts.includes(name)) {
+                if (playerData.tokens < price) {
+                    showToast('Token tidak cukup untuk membeli baju ini!');
+                    return;
+                }
+                playerData.tokens -= price;
+                playerData.ownedShirts.push(name);
+                showToast('Berhasil membeli ' + name + '!');
+            }
+            playerData.shirt = name;
+            playerData.shirtColor = color;
+            updateLobbyUI();
+            renderShop();
+        }
+
+        // ==================== FITUR ADMIN RUSH ====================
+        function adminJoinById() {
+            const targetId = document.getElementById('admin-target-id').value.trim();
+            if (!targetId) {
+                showToast('Masukkan ID pemain terlebih dahulu!');
+                return;
+            }
+            if (window.onlineJoinPlayer) {
+                window.onlineJoinPlayer(targetId);
+            } else {
+                showToast('Online belum terhubung. Konfigurasikan Firebase terlebih dahulu.');
+            }
+        }
+
+        function adminGift(type) {
+            if (type === 'hp') {
+                playerData.maxHp = 1000;
+                showToast('Gift berhasil! Darah diatur ke 1000!');
+            } else if (type === 'giant') {
+                showToast('Mode Raksasa siap digunakan saat masuk game!');
+            } else if (type === 'chute') {
+                playerData.chute = 'admin';
+                showToast('Gift berhasil! Parasut bertuliskan "admin" diterima!');
+            } else if (type === 'shirt') {
+                playerData.shirt = 'admin';
+                playerData.shirtColor = '#f59e0b';
+                if (!playerData.ownedShirts.includes('admin')) playerData.ownedShirts.push('admin');
+                showToast('Gift berhasil! Baju bertuliskan "admin" diterima!');
+            } else if (type === 'tokens') {
+                const amt = parseInt(document.getElementById('admin-gift-tokens').value, 10);
+                if (!amt || amt < 1) {
+                    showToast('Ketik jumlah token yang valid!');
+                    return;
+                }
+                playerData.tokens += amt;
+                showToast(`Berhasil Gift +${amt} Token Spin!`);
+            }
+            updateLobbyUI();
+        }
+
+        // ==================== ENGINE GAME (CANVAS) ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+        let gameState = 'menu'; // plane, parachute, playing, gameover
+        let isAdminMode = false;
+
+        const mapSize = 1600;
+        let camera = { x: 0, y: 0 };
+        let cameraRotation = 0;
+        let cameraDragX = null;
+        canvas.addEventListener('pointerdown', e => { cameraDragX = e.clientX; });
+        canvas.addEventListener('pointermove', e => {
+            if (cameraDragX === null) return;
+            cameraRotation += (e.clientX - cameraDragX) * 0.008;
+            cameraDragX = e.clientX;
+        });
+        const stopCameraDrag = () => { cameraDragX = null; };
+        canvas.addEventListener('pointerup', stopCameraDrag);
+        canvas.addEventListener('pointercancel', stopCameraDrag);
+        canvas.addEventListener('pointerleave', stopCameraDrag);
+
+        let player = {
+            x: 800, y: 800, radius: 18, hp: 200, maxHp: 200, shield: 0,
+            angle: 0, speed: 3.2, isRunning: false, isCrouching: false, jumpOffset: 0, jumpVel: 0,
+            weapon: { name: 'Tangan Kosong', ammo: 0, dmg: 15, rate: 300 },
+            inventory: [{ name: 'Tangan Kosong', ammo: 0, dmg: 15, rate: 300 }],
+            weaponIdx: 0,
+            isGiant: false,
+            shieldActive: false,
+            lastShot: 0
+        };
+
+        let plane = { x: -100, y: 400, speed: 4 };
+        let altitude = 100; // untuk terjun parasut
+        let bots = [];
+        let lootItems = [];
+        let bullets = [];
+        let moves = { up: false, down: false, left: false, right: false };
+        let isShooting = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function startGame(mode, targetId = '') {
+            if (window.setOnlinePlayingStatus) window.setOnlinePlayingStatus(true);
+            closeModal('modal-admin-rush');
+            document.getElementById('screen-lobby').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('modal-gameover').classList.add('hidden');
+            resizeCanvas();
+
+            isAdminMode = (mode === 'admin_id' || mode === 'admin_global' || mode === 'admin_quick');
+            player.isGiant = isAdminMode;
+            player.radius = isAdminMode ? 38 : 18;
+            player.maxHp = isAdminMode ? 1000 : playerData.maxHp;
+            player.hp = player.maxHp;
+            player.shield = isAdminMode ? 500 : 0;
+            player.inventory = [{ name: 'Tangan Kosong', ammo: 0, dmg: 15, rate: 300 }];
+            player.weaponIdx = 0;
+            player.weapon = player.inventory[0];
+            player.shieldActive = false;
+
+            // Update HUD
+            document.getElementById('hud-name').innerText = playerData.name;
+            document.getElementById('hud-id').innerText = playerData.id;
+            document.getElementById('hud-blue-tick').classList.toggle('hidden', !playerData.isAdmin);
+            document.getElementById('hud-admin-tag').classList.toggle('hidden', !isAdminMode);
+
+            // Mulai dari fase pesawat
+            gameState = 'plane';
+            plane = { x: 100, y: mapSize / 2 - 200 + Math.random() * 400, speed: 4.5 };
+            player.x = plane.x;
+            player.y = plane.y;
+            altitude = 120;
+
+            document.getElementById('plane-ui').classList.remove('hidden');
+            document.getElementById('controls-ui').classList.add('hidden');
+
+            spawnLoot();
+            spawnBots(9); // 9 Bot (tanpa ID) + 1 pemain = 10
+
+            if (isAdminMode) {
+                showToast(targetId ? `ADMIN RUSH bergabung ke ID ${targetId}!` : 'ADMIN RUSH bergabung sebagai Raksasa!');
+            } else {
+                showToast('Kamu di kabin pesawat. Tekan LONCAT untuk terjun!');
+            }
+
+            if (animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+
+        function spawnLoot() {
+            lootItems = [];
+            const weaponTypes = [
+                { name: 'AK-47', dmg: 35, ammo: 30, color: '#f59e0b', rate: 160 },
+                { name: 'M4A1', dmg: 28, ammo: 35, color: '#38bdf8', rate: 120 },
+                { name: 'Shotgun', dmg: 60, ammo: 10, color: '#ef4444', rate: 450 }
+            ];
+            for (let i = 0; i < 35; i++) {
+                const w = weaponTypes[Math.floor(Math.random() * weaponTypes.length)];
+                lootItems.push({
+                    type: 'weapon',
+                    x: 150 + Math.random() * (mapSize - 300),
+                    y: 150 + Math.random() * (mapSize - 300),
+                    ...w
+                });
+            }
+            for (let i = 0; i < 25; i++) {
+                lootItems.push({
+                    type: 'ammo',
+                    x: 150 + Math.random() * (mapSize - 300),
+                    y: 150 + Math.random() * (mapSize - 300),
+                    amount: 20
+                });
+            }
+        }
+
+        function spawnBots(count) {
+            bots = [];
+            for (let i = 0; i < count; i++) {
+                bots.push({
+                    name: 'Robot_' + (i + 1), // Robot tidak punya ID
+                    x: 200 + Math.random() * (mapSize - 400),
+                    y: 200 + Math.random() * (mapSize - 400),
+                    hp: 200,
+                    maxHp: 200,
+                    radius: 17,
+                    color: '#ef4444',
+                    dir: Math.random() * Math.PI * 2,
+                    timer: 0,
+                    lastShot: 0
+                });
+            }
+        }
+
+        function jumpFromPlane() {
+            if (gameState !== 'plane') return;
+            gameState = 'parachute';
+            document.getElementById('plane-ui').classList.add('hidden');
+            showToast('Terjun memakai parasut ' + (playerData.chute === 'admin' ? '"ADMIN"' : '') + '...');
+        }
+
+        // ==================== KONTROL ====================
+        function setMove(dir, val) { moves[dir] = val; }
+        function toggleRun() {
+            player.isRunning = !player.isRunning;
+            document.getElementById('btn-run').classList.toggle('border-sky-400', player.isRunning);
+        }
+        function toggleCrouch() {
+            player.isCrouching = !player.isCrouching;
+            document.getElementById('btn-crouch').classList.toggle('border-amber-400', player.isCrouching);
+        }
+        function doJump() {
+            if (player.jumpOffset === 0) player.jumpVel = 9;
+        }
+        function toggleShield() {
+            player.shieldActive = !player.shieldActive;
+            if (player.shieldActive && player.shield <= 0) player.shield = 50;
+            showToast(player.shieldActive ? 'Pelindung Aktif!' : 'Pelindung Nonaktif');
+        }
+        function switchWeapon() {
+            if (player.inventory.length <= 1) return;
+            player.weaponIdx = (player.weaponIdx + 1) % player.inventory.length;
+            player.weapon = player.inventory[player.weaponIdx];
+            showToast('Ganti senjata: ' + player.weapon.name);
+        }
+        function startShoot() { isShooting = true; }
+        function stopShoot() { isShooting = false; }
+
+        window.addEventListener('keydown', e => {
+            if (e.key === 'w' || e.key === 'ArrowUp') moves.up = true;
+            if (e.key === 's' || e.key === 'ArrowDown') moves.down = true;
+            if (e.key === 'a' || e.key === 'ArrowLeft') moves.left = true;
+            if (e.key === 'd' || e.key === 'ArrowRight') moves.right = true;
+            if (e.key === ' ') doJump();
+            if (e.key === 'Shift') toggleRun();
+            if (e.key === 'c' || e.key === 'C') toggleCrouch();
+        });
+        window.addEventListener('keyup', e => {
+            if (e.key === 'w' || e.key === 'ArrowUp') moves.up = false;
+            if (e.key === 's' || e.key === 'ArrowDown') moves.down = false;
+            if (e.key === 'a' || e.key === 'ArrowLeft') moves.left = false;
+            if (e.key === 'd' || e.key === 'ArrowRight') moves.right = false;
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            if (gameState !== 'playing') return;
+            const worldX = e.clientX + camera.x;
+            const worldY = e.clientY + camera.y;
+            player.angle = Math.atan2(worldY - player.y, worldX - player.x);
+        });
+        canvas.addEventListener('mousedown', () => { if (gameState === 'playing') isShooting = true; });
+        canvas.addEventListener('mouseup', () => isShooting = false);
+
+        // ==================== LOOP UTAMA ====================
+        function update() {
+            if (gameState === 'plane') {
+                plane.x += plane.speed;
+                player.x = plane.x;
+                player.y = plane.y;
+                if (plane.x > mapSize - 100) jumpFromPlane();
+            } else if (gameState === 'parachute') {
+                altitude -= 1.2;
+                player.y += 1.1;
+                if (altitude <= 0) {
+                    gameState = 'playing';
+                    document.getElementById('controls-ui').classList.remove('hidden');
+                    showToast('Mendarat! Ambil senjata & kalahkan semua robot!');
+                }
+            } else if (gameState === 'playing') {
+                // Gerakan pemain
+                let spd = player.speed * (player.isRunning ? 1.6 : 1) * (player.isCrouching ? 0.6 : 1);
+                let dx = 0, dy = 0;
+                if (moves.up) dy -= 1;
+                if (moves.down) dy += 1;
+                if (moves.left) dx -= 1;
+                if (moves.right) dx += 1;
+                if (dx !== 0 || dy !== 0) {
+                    const len = Math.hypot(dx, dy);
+                    player.x = Math.max(40, Math.min(mapSize - 40, player.x + (dx / len) * spd));
+                    player.y = Math.max(40, Math.min(mapSize - 40, player.y + (dy / len) * spd));
+                    player.angle = Math.atan2(dy, dx);
+                }
+
+                // Loncat
+                if (player.jumpVel !== 0 || player.jumpOffset > 0) {
+                    player.jumpOffset += player.jumpVel;
+                    player.jumpVel -= 0.7;
+                    if (player.jumpOffset <= 0) { player.jumpOffset = 0; player.jumpVel = 0; }
+                }
+
+                // Ambil Loot
+                for (let i = lootItems.length - 1; i >= 0; i--) {
+                    const item = lootItems[i];
+                    if (Math.hypot(player.x - item.x, player.y - item.y) < player.radius + 18) {
+                        if (item.type === 'weapon') {
+                            player.inventory.push({ name: item.name, ammo: item.ammo, dmg: item.dmg, rate: item.rate });
+                            player.weaponIdx = player.inventory.length - 1;
+                            player.weapon = player.inventory[player.weaponIdx];
+                            showToast('Mengambil ' + item.name);
+                        } else if (item.type === 'ammo') {
+                            player.weapon.ammo += item.amount;
+                            showToast('+' + item.amount + ' Peluru');
+                        }
+                        lootItems.splice(i, 1);
+                    }
+                }
+
+                // Tembak
+                const now = Date.now();
+                if (isShooting && now - player.lastShot > player.weapon.rate) {
+                    if (player.weapon.name === 'Tangan Kosong' || player.weapon.ammo > 0) {
+                        if (player.weapon.name !== 'Tangan Kosong') player.weapon.ammo--;
+                        bullets.push({
+                            x: player.x + Math.cos(player.angle) * player.radius,
+                            y: player.y + Math.sin(player.angle) * player.radius,
+                            vx: Math.cos(player.angle) * 11,
+                            vy: Math.sin(player.angle) * 11,
+                            dmg: player.weapon.dmg,
+                            fromPlayer: true
+                        });
+                        player.lastShot = now;
+                    }
+                }
+
+                // Update Peluru
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    if (b.x < 0 || b.x > mapSize || b.y < 0 || b.y > mapSize) {
+                        bullets.splice(i, 1);
+                        continue;
+                    }
+                    if (b.fromPlayer) {
+                        for (let j = bots.length - 1; j >= 0; j--) {
+                            const bot = bots[j];
+                            if (Math.hypot(b.x - bot.x, b.y - bot.y) < bot.radius + 5) {
+                                bot.hp -= b.dmg;
+                                bullets.splice(i, 1);
+                                if (bot.hp <= 0) bots.splice(j, 1);
+                                break;
+                            }
+                        }
+                    } else {
+                        if (!isAdminMode && Math.hypot(b.x - player.x, b.y - player.y) < player.radius + 5) {
+                            if (player.shieldActive && player.shield > 0) {
+                                player.shield -= b.dmg;
+                                if (player.shield < 0) player.shield = 0;
+                            } else {
+                                player.hp -= b.dmg;
+                            }
+                            bullets.splice(i, 1);
+                            if (player.hp <= 0) endGame(false);
+                        }
+                    }
+                }
+
+                // Update Bot AI
+                bots.forEach(bot => {
+                    bot.timer--;
+                    if (bot.timer <= 0) {
+                        bot.dir = Math.random() * Math.PI * 2;
+                        bot.timer = 60 + Math.random() * 80;
+                    }
+                    bot.x = Math.max(40, Math.min(mapSize - 40, bot.x + Math.cos(bot.dir) * 1.4));
+                    bot.y = Math.max(40, Math.min(mapSize - 40, bot.y + Math.sin(bot.dir) * 1.4));
+
+                    // Bot menembak pemain jika dekat
+                    const dist = Math.hypot(player.x - bot.x, player.y - bot.y);
+                    if (dist < 260 && now - bot.lastShot > 1500) {
+                        const ang = Math.atan2(player.y - bot.y, player.x - bot.x);
+                        bullets.push({
+                            x: bot.x, y: bot.y,
+                            vx: Math.cos(ang) * 7, vy: Math.sin(ang) * 7,
+                            dmg: 12, fromPlayer: false
+                        });
+                        bot.lastShot = now;
+                    }
+                });
+
+                // Cek Menang (Sisa 1 orang)
+                if (!isAdminMode && bots.length === 0) {
+                    endGame(true);
+                }
+            }
+
+            // Update Kamera
+            camera.x = player.x - canvas.width / 2;
+            camera.y = player.y - canvas.height / 2;
+
+            // Update HUD
+            document.getElementById('hud-hp-bar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+            document.getElementById('hud-hp-text').innerText = Math.max(0, Math.floor(player.hp));
+            document.getElementById('hud-hp-max').innerText = player.maxHp;
+            document.getElementById('hud-shield-text').innerText = Math.floor(player.shield);
+            document.getElementById('hud-weapon-name').innerText = player.weapon.name;
+            document.getElementById('hud-ammo').innerText = player.weapon.ammo;
+            // Admin tidak terhitung dalam jumlah pemain hidup
+            const aliveCount = bots.length + (isAdminMode ? 0 : 1);
+            document.getElementById('hud-alive').innerText = aliveCount;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#14532d'; // Rumput hijau gelap
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            // Kamera dapat diputar penuh 360 derajat dengan menggeser layar.
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(-cameraRotation);
+            ctx.translate(-player.x, -player.y);
+
+            // Grid Map
+            ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+            ctx.lineWidth = 2;
+            for (let x = 0; x <= mapSize; x += 80) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, mapSize); ctx.stroke();
+            }
+            for (let y = 0; y <= mapSize; y += 80) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(mapSize, y); ctx.stroke();
+            }
+
+            // Border Map
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(0, 0, mapSize, mapSize);
+
+            // Loot
+            lootItems.forEach(item => {
+                if (item.type === 'weapon') {
+                    ctx.fillStyle = item.color;
+                    ctx.fillRect(item.x - 10, item.y - 6, 20, 12);
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 9px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(item.name, item.x, item.y - 10);
+                } else {
+                    ctx.fillStyle = '#eab308';
+                    ctx.beginPath(); ctx.arc(item.x, item.y, 7, 0, Math.PI * 2); ctx.fill();
+                }
+            });
+
+            // Musuh/Bots: karakter humanoid 2D gaya Bloxy (kepala dan anggota badan kotak)
+            bots.forEach(bot => {
+                const s = bot.radius / 12;
+                const bw = 17 * s, bh = 22 * s;
+                ctx.save();
+                ctx.translate(bot.x, bot.y);
+
+                // Kaki
+                ctx.fillStyle = '#334155';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5 * s;
+                ctx.fillRect(-bw * 0.48, bh * 0.30, bw * 0.42, bh * 0.52);
+                ctx.fillRect(bw * 0.06, bh * 0.30, bw * 0.42, bh * 0.52);
+                ctx.strokeRect(-bw * 0.48, bh * 0.30, bw * 0.42, bh * 0.52);
+                ctx.strokeRect(bw * 0.06, bh * 0.30, bw * 0.42, bh * 0.52);
+
+                // Badan dan tangan
+                ctx.fillStyle = bot.color || '#dc2626';
+                ctx.fillRect(-bw / 2, -bh * 0.42, bw, bh * 0.72);
+                ctx.strokeRect(-bw / 2, -bh * 0.42, bw, bh * 0.72);
+                ctx.fillStyle = '#f2c9a5';
+                ctx.fillRect(-bw * 0.78, -bh * 0.35, bw * 0.25, bh * 0.68);
+                ctx.fillRect(bw * 0.53, -bh * 0.35, bw * 0.25, bh * 0.68);
+                ctx.strokeRect(-bw * 0.78, -bh * 0.35, bw * 0.25, bh * 0.68);
+                ctx.strokeRect(bw * 0.53, -bh * 0.35, bw * 0.25, bh * 0.68);
+
+                // Kepala kotak
+                ctx.fillStyle = '#f2c9a5';
+                ctx.fillRect(-bw * 0.34, -bh * 1.12, bw * 0.68, bw * 0.68);
+                ctx.strokeRect(-bw * 0.34, -bh * 1.12, bw * 0.68, bw * 0.68);
+                ctx.restore();
+
+                // Nama dan bar HP musuh
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText(bot.name, bot.x, bot.y - bot.radius - 12);
+                ctx.fillStyle = '#000';
+                ctx.fillRect(bot.x - 16, bot.y - bot.radius - 8, 32, 4);
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(bot.x - 16, bot.y - bot.radius - 8, 32 * (bot.hp / bot.maxHp), 4);
+            });
+
+            // Peluru
+            ctx.fillStyle = '#fef08a';
+            bullets.forEach(b => {
+                ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // Pemain
+            if (gameState !== 'plane') {
+                const py = player.y - player.jumpOffset;
+                if (player.shieldActive) {
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath(); ctx.arc(player.x, py, player.radius + 8, 0, Math.PI * 2); ctx.stroke();
+                }
+                // Avatar 2D gaya Bloxy/Roblox: kepala kotak, badan, tangan, dan kaki.
+                const scale = (player.isGiant ? 1.65 : 1) * (player.isCrouching ? 0.78 : 1);
+                const bw = player.radius * 1.45 * scale, bh = player.radius * 1.75 * scale;
+                ctx.save();
+                ctx.translate(player.x, py);
+                ctx.strokeStyle = player.isGiant ? '#fbbf24' : '#ffffff';
+                ctx.lineWidth = player.isGiant ? 4 : 2;
+                ctx.fillStyle = '#f2c9a5';
+                ctx.fillRect(-bw*0.34, -bh*1.12, bw*0.68, bw*0.68); // kepala
+                ctx.strokeRect(-bw*0.34, -bh*1.12, bw*0.68, bw*0.68);
+                ctx.fillStyle = playerData.shirtColor;
+                ctx.fillRect(-bw/2, -bh*0.42, bw, bh*0.72); // torso
+                ctx.strokeRect(-bw/2, -bh*0.42, bw, bh*0.72);
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(-bw*0.48, bh*0.30, bw*0.42, bh*0.55);
+                ctx.fillRect(bw*0.06, bh*0.30, bw*0.42, bh*0.55);
+                ctx.strokeRect(-bw*0.48, bh*0.30, bw*0.42, bh*0.55);
+                ctx.strokeRect(bw*0.06, bh*0.30, bw*0.42, bh*0.55);
+                ctx.fillStyle = '#f2c9a5';
+                ctx.fillRect(-bw*0.78, -bh*0.35, bw*0.25, bh*0.68);
+                ctx.fillRect(bw*0.53, -bh*0.35, bw*0.25, bh*0.68);
+                ctx.strokeRect(-bw*0.78, -bh*0.35, bw*0.25, bh*0.68);
+                ctx.strokeRect(bw*0.53, -bh*0.35, bw*0.25, bh*0.68);
+                ctx.restore();
+
+                // Tulisan ADMIN di atas karakter raksasa
+                ctx.textAlign = 'center';
+                if (player.isGiant) {
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.font = 'bold 18px Chakra Petch, sans-serif';
+                    ctx.fillText('ADMIN', player.x, py - player.radius - 22);
+                }
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText(playerData.name + (playerData.isAdmin ? ' ✓' : ''), player.x, py - player.radius - 6);
+
+                // Parasut
+                if (gameState === 'parachute') {
+                    ctx.fillStyle = playerData.chute === 'admin' ? '#f59e0b' : '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(player.x, py - 26, 36, Math.PI, 0);
+                    ctx.fill();
+                    if (playerData.chute === 'admin') {
+                        ctx.fillStyle = '#000';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.fillText('ADMIN', player.x, py - 38);
+                    }
+                }
+            }
+
+            // Pesawat
+            if (gameState === 'plane') {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.moveTo(plane.x + 60, plane.y);
+                ctx.lineTo(plane.x - 40, plane.y - 22);
+                ctx.lineTo(plane.x - 40, plane.y + 22);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#0ea5e9';
+                ctx.fillRect(plane.x - 15, plane.y - 75, 22, 150);
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            if (gameState !== 'gameover') {
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function endGame(win) {
+            gameState = 'gameover';
+            document.getElementById('modal-gameover').classList.remove('hidden');
+            document.getElementById('go-title').innerText = win ? 'BOOYAH! MENANG' : 'TERELIMINASI';
+            document.getElementById('go-desc').innerText = win ? 'Kamu menjadi pemain terakhir yang bertahan!' : 'Jangan menyerah, coba lagi!';
+        }
+
+        function exitToLobby() {
+            if (window.setOnlinePlayingStatus) window.setOnlinePlayingStatus(false);
+            gameState = 'menu';
+            if (animationId) cancelAnimationFrame(animationId);
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('modal-gameover').classList.add('hidden');
+            document.getElementById('screen-lobby').classList.remove('hidden');
+            updateLobbyUI();
+        }
+    </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, get, set, update, push, onValue, runTransaction, serverTimestamp, onDisconnect } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+/*
+  WAJIB: isi konfigurasi dari Firebase Console.
+  Aktifkan Authentication > Google dan Realtime Database.
+*/
+const firebaseConfig = {
+  apiKey: "ISI_API_KEY",
+  authDomain: "ISI_PROJECT.firebaseapp.com",
+  databaseURL: "https://ISI_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "ISI_PROJECT",
+  appId: "ISI_APP_ID"
+};
+const configured = !Object.values(firebaseConfig).some(v => String(v).startsWith("ISI_"));
+let app, auth, db, currentUser = null, playerProfile = null, currentRoom = null;
+let countdownTimer = null;
+const $ = id => document.getElementById(id);
+const setStatus = msg => { if ($("server-status")) $("server-status").textContent = msg; };
+
+if (configured) {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getDatabase(app);
+  onAuthStateChanged(auth, async user => {
+    if (!user) return;
+    currentUser = user;
+    await ensureProfile(user);
+  });
+} else {
+  setStatus("Firebase belum dikonfigurasi");
+}
+
+window.setOnlinePlayingStatus = async playing => {
+  if (!currentUser) return;
+  await update(ref(db,"presence/" + currentUser.uid), {status:playing ? "playing" : "lobby", roomId:currentRoom, updatedAt:serverTimestamp()});
+  await update(ref(db,"users/" + currentUser.uid), {status:playing ? "playing" : "lobby", roomId:currentRoom});
+};
+window.startGoogleAuthentication = async () => {
+  if (!configured) return alert("Tambahkan konfigurasi Firebase pada bagian firebaseConfig di index.html terlebih dahulu.");
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
+  } catch (e) { alert("Login Google gagal: " + e.message); }
+};
+
+async function ensureProfile(user) {
+  const userRef = ref(db, "users/" + user.uid);
+  let snap = await get(userRef);
+  if (!snap.exists()) {
+    const idResult = await runTransaction(ref(db, "meta/nextPlayerId"), n => (n || 0) + 1);
+    const id = String(idResult.snapshot.val()).padStart(4, "0");
+    const profile = { uid:user.uid, id, name:(user.displayName || "Player").slice(0,16),
+      email:user.email, photo:user.photoURL || "", isAdmin:false, online:true, status:"lobby",
+      roomId:null, createdAt:serverTimestamp(), friends:{} };
+    await set(userRef, profile);
+    snap = await get(userRef);
+  }
+  playerProfile = snap.val();\n  await set(ref(db,"idLookup/" + playerProfile.id), user.uid);
+  // Hak admin harus ditetapkan melalui database oleh pemilik game, bukan dari ID pilihan klien.
+  window.playerData.email = user.email;
+  window.playerData.id = playerProfile.id;
+  window.playerData.isAdmin = playerProfile.isAdmin === true;
+  window.playerData.name = playerProfile.name || user.displayName || "Player";
+  $("display-google-email").textContent = user.email;
+  $("login-step-1").classList.add("hidden");
+  $("login-step-2").classList.remove("hidden");
+  $("input-player-name").value = playerProfile.name || user.displayName || "";
+  $("input-player-name").disabled = false;
+  window.finalizeAccount = async () => {
+    const name = $("input-player-name").value.trim();
+    if (!name) return alert("Masukkan nama karakter.");
+    await update(userRef, {name, online:true, status:"lobby"});
+    window.playerData.name = name;
+    $("screen-login").classList.add("hidden");
+    $("screen-lobby").classList.remove("hidden");
+    window.updateLobbyUI();
+    await set(ref(db, "presence/" + user.uid), {uid:user.uid, id:playerProfile.id, name, online:true, status:"lobby", roomId:null, updatedAt:serverTimestamp()});
+    onDisconnect(ref(db, "presence/" + user.uid)).update({online:false, status:"offline", updatedAt:serverTimestamp()});
+    subscribeFriends();
+    await joinOrCreateRoom();
+    subscribeActiveRooms();
+    setStatus("Online • ID " + playerProfile.id);
+  };
+}
+
+async function joinOrCreateRoom() {
+  const now = Date.now();
+  const roomNumber = Math.floor(now / 180000);
+  const roomId = "room-" + roomNumber;
+  const roomRef = ref(db, "rooms/" + roomId);
+  await runTransaction(roomRef, room => {
+    if (!room) room = {createdAt:roomNumber*180000, endsAt:(roomNumber+1)*180000, players:{}, adminScale:1, active:true};
+    room.active = true;
+    return room;
+  });
+  currentRoom = roomId;
+  await update(ref(db, "presence/" + currentUser.uid), {roomId, status:"lobby", updatedAt:serverTimestamp()});
+  await update(ref(db, "users/" + currentUser.uid), {roomId});
+  startCountdown();
+}
+function startCountdown() {
+  if (countdownTimer) clearInterval(countdownTimer);
+  const tick = () => {
+    const remain = Math.max(0, 180000 - (Date.now() % 180000));
+    $("server-countdown").textContent = String(Math.floor(remain/60000)).padStart(2,"0") + ":" + String(Math.floor((remain%60000)/1000)).padStart(2,"0");
+    if (remain <= 1000) joinOrCreateRoom();
+  };
+  tick(); countdownTimer = setInterval(tick,1000);
+}
+function subscribeActiveRooms() {
+  onValue(ref(db,"rooms"), snap => {
+    const rooms = snap.val() || {};
+    const active = Object.entries(rooms).filter(([k,v]) => v.active && v.endsAt > Date.now());
+    $("server-status").textContent = active.length + " server aktif • server baru tiap 3 menit";
+  });
+}
+function subscribeFriends() {
+  onValue(ref(db,"users/" + currentUser.uid + "/friends"), async snap => {
+    const friends = snap.val() || {};
+    const entries = await Promise.all(Object.entries(friends).map(async ([uid]) => {
+      const p = await get(ref(db,"presence/" + uid));
+      return p.exists() ? p.val() : null;
+    }));
+    $("friend-list").innerHTML = "";
+    if (!entries.filter(Boolean).length) $("friend-list").textContent = "Belum ada teman.";
+    entries.filter(Boolean).forEach(p => {
+      const row = document.createElement("div");
+      row.textContent = p.name + " • " + (p.online ? (p.status === "playing" ? "Sedang bermain" : "Online") : "Offline");
+      $("friend-list").appendChild(row);
+    });
+  });
+}
+window.addFriendById = async () => {
+  if (!currentUser) return showToast("Login dahulu.");
+  const id = $("friend-id-input").value.trim();
+  if (!id) return;
+  const snap = await get(ref(db,"idLookup/" + id));
+  if (!snap.exists()) return showToast("ID tidak ditemukan.");
+  const friendUid = snap.val();
+  if (friendUid === currentUser.uid) return showToast("Tidak bisa menambahkan diri sendiri.");
+  await update(ref(db,"users/" + currentUser.uid + "/friends"), {[friendUid]:true});
+  await update(ref(db,"users/" + friendUid + "/friendRequests"), {[currentUser.uid]:true});
+  $("friend-id-input").value = "";
+  showToast("Permintaan teman dikirim.");
+};
+window.refreshOnlineLobby = () => joinOrCreateRoom();
+window.onlineJoinPlayer = async id => {
+  const snap = await get(ref(db,"idLookup/" + id));
+  if (!snap.exists()) return showToast("ID pemain tidak ditemukan.");
+  const presence = await get(ref(db,"presence/" + snap.val()));
+  if (!presence.exists() || !presence.val().online || presence.val().status !== "playing" || !presence.val().roomId)
+    return showToast("ID itu belum sedang bermain. Admin hanya bisa masuk saat pemain aktif.");
+  currentRoom = presence.val().roomId;
+  showToast("Target aktif di " + currentRoom + ". Mode gabung online perlu server game aktif.");
+  // Server room dan target sudah diverifikasi; game multiplayer realtime membutuhkan server authoritative.
+};
+let watchedTargetUid = null;
+window.watchPlayerById = async () => {
+  if (!currentUser || !window.playerData?.isAdmin) return $("admin-watch-status").textContent = "Fitur ini khusus admin yang sudah login.";
+  const id = $("watch-target-id").value.trim();
+  if (!id) return $("admin-watch-status").textContent = "Masukkan ID pemain.";
+  const snap = await get(ref(db,"idLookup/" + id));
+  if (!snap.exists()) return $("admin-watch-status").textContent = "ID tidak ditemukan.";
+  const uid = snap.val();
+  const p = await get(ref(db,"presence/" + uid));
+  if (!p.exists() || !p.val().online || p.val().status !== "playing" || !p.val().roomId)
+    return $("admin-watch-status").textContent = "Pemain tidak sedang bermain.";
+  watchedTargetUid = uid;
+  $("admin-watch-status").textContent = "Fokus terkunci ke " + p.val().name + " (ID " + id + ") • " + p.val().roomId + ". Feed kamera perlu server game realtime.";
+  await set(ref(db,"adminSessions/" + currentUser.uid), {mode:"spectate", targetUid:uid, targetId:id, roomId:p.val().roomId, updatedAt:serverTimestamp()});
+};
+window.markWatchedPlayer = async () => {
+  if (!window.playerData?.isAdmin || !watchedTargetUid) return showToast("Pilih pemain aktif dengan tombol Fokus / Tonton dahulu.");
+  const p = await get(ref(db,"presence/" + watchedTargetUid));
+  if (!p.exists() || p.val().status !== "playing") return showToast("Target sudah tidak bermain.");
+  await push(ref(db,"moderationCommands/" + p.val().roomId), {type:"mark", targetUid:watchedTargetUid, by:currentUser.uid, at:serverTimestamp()});
+  $("admin-watch-status").textContent = "Perintah tandai dikirim untuk satu target fokus.";
+};
+window.resizeWatchedPlayer = async scale => {
+  if (!window.playerData?.isAdmin || !watchedTargetUid) return showToast("Pilih pemain yang sedang bermain terlebih dahulu.");
+  const p = await get(ref(db,"presence/" + watchedTargetUid));
+  if (!p.exists() || p.val().status !== "playing") return showToast("Target sudah tidak bermain.");
+  await push(ref(db,"moderationCommands/" + p.val().roomId), {type:"setPlayerScale", targetUid:watchedTargetUid, scale, by:currentUser.uid, at:serverTimestamp()});
+  $("admin-watch-status").textContent = "Perintah ukuran " + scale + "x dikirim ke server untuk target fokus.";
+};
+window.killWatchedPlayer = async () => {
+  if (!window.playerData?.isAdmin) return showToast("Khusus admin.");
+  const id = $("watch-target-id").value.trim();
+  const snap = await get(ref(db,"idLookup/" + id));
+  if (!snap.exists()) return showToast("ID tidak ditemukan.");
+  const p = await get(ref(db,"presence/" + snap.val()));
+  if (!p.exists() || p.val().status !== "playing") return showToast("Pemain tidak sedang bermain.");
+  await push(ref(db,"moderationCommands/" + p.val().roomId), {type:"eliminate", targetUid:snap.val(), by:currentUser.uid, at:serverTimestamp()});
+  showToast("Perintah eliminasi dikirim ke server game.");
+};
+window.setServerGiantScale = async scale => {
+  if (!window.playerData?.isAdmin || !currentRoom) return showToast("Khusus admin dan harus berada di server.");
+  await update(ref(db,"rooms/" + currentRoom), {adminScale:scale, scaleUpdatedBy:currentUser.uid, scaleUpdatedAt:serverTimestamp()});
+  showToast("Ukuran admin untuk server ini diatur " + scale + "x (perlu diterapkan oleh server game).");
+};
+
+// Publish lookup key whenever a profile exists. Security rules must prevent users writing other users' IDs.
+const profileWatch = () => {
+  if (!currentUser || !playerProfile) return;
+  set(ref(db,"idLookup/" + playerProfile.id),currentUser.uid);
+};
+</script>
+
+</body>
+</html>
